@@ -19,8 +19,8 @@ You will need access to the Edgecenter API from the Grafana server to properly i
 
 ### Prerequisites
 
-- Grafana v7.0 or later.
-- EdgeCenter API credentials.
+- Grafana >=10.4.0
+- EdgeCenter API credentials
 
 ## Getting Started
 
@@ -62,6 +62,17 @@ curl -XPOST -i http://admin:$ADMIN_PASSWORD@localhost:3000/api/datasources \
      --data-binary '{"name": "cdn-datasource","type": "edgecenter-cdn-datasource", \
      "orgId": 1,"access":"proxy", "jsonData":{"apiUrl": "https://api.edgecenter.ru"}, \
      "secureJsonData":{"apiKey": "####"}}' -H "Content-Type: application/json"
+```
+
+## Docker run
+
+```sh
+docker run -d \
+    -p 3000:3000 \
+    --name=grafana_plugin \
+    -e "GF_INSTALL_PLUGINS=https://github.com/Edge-Center/grafana-cdn-datasource/releases/download/v1.0.1/edgecenter-cdn-datasource-1.0.1.zip;edgecenter-cdn-datasource" \
+    -e "GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=edgecenter-cdn-datasource" \
+     grafana/grafana-enterprise:10.4.12
 ```
 
 ## Usage
