@@ -66,10 +66,12 @@ curl -XPOST -i http://admin:$ADMIN_PASSWORD@localhost:3000/api/datasources \
 
 ## Docker run
 
+This command runs a Grafana container and installs a plugin. Grafana will be available on port 3000.
+
 ```sh
 docker run -d \
     -p 3000:3000 \
-    --name=grafana_plugin \
+    --name=grafana \
     -e "GF_INSTALL_PLUGINS=https://github.com/Edge-Center/grafana-cdn-datasource/releases/download/v1.0.1/edgecenter-cdn-datasource-1.0.1.zip;edgecenter-cdn-datasource" \
     -e "GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=edgecenter-cdn-datasource" \
      grafana/grafana-enterprise:10.4.12
