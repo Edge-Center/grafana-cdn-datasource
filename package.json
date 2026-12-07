@@ -1,6 +1,6 @@
 {
   "name": "cdn-datasource",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "scripts": {
     "build": "webpack -c ./.config/webpack/webpack.config.ts --env production",
     "dev": "webpack -w -c ./.config/webpack/webpack.config.ts --env development",
@@ -67,12 +67,30 @@
   },
   "dependencies": {
     "@emotion/css": "11.10.6",
-    "@grafana/data": "^11.3.2",
-    "@grafana/runtime": "^11.3.2",
-    "@grafana/ui": "^11.3.2",
-    "@grafana/schema": "^11.3.2",
+    "@grafana/data": "^12.4.16",
+    "@grafana/runtime": "^12.4.16",
+    "@grafana/ui": "^12.4.16",
+    "@grafana/schema": "^12.4.16",
     "react": "18.2.0",
     "react-dom": "18.2.0"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1",
+    "i18next": "^26.7.2",
+    "moment": "^2.31.0",
+    "uuid": "^11.1.1",
+    "@grafana/ui": {
+      "immutable": "^5.2.1"
+    },
+    "file-entry-cache": {
+      "flat-cache": "^4.0.1"
+    },
+    "react-router-dom-v5-compat": {
+      "react-router": "^7.18.7"
+    },
+    "react-use": {
+      "js-cookie": "^3.0.8"
+    }
   },
   "packageManager": "npm@10.5.1"
 }
