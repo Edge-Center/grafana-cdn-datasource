@@ -82,6 +82,9 @@
     "@grafana/ui": {
       "immutable": "^5.2.1"
     },
+    "copy-webpack-plugin": {
+      "serialize-javascript": "^7.1.5"
+    },
     "file-entry-cache": {
       "flat-cache": "^4.0.1"
     },
