@@ -1,11 +1,14 @@
-# This GitHub Action automates the process of building Grafana plugins.
-# (For more information, see https://github.com/grafana/plugin-actions/blob/main/build-plugin/README.md)
 name: Release
 
 on:
   push:
     tags:
-      - 'v*' # Run workflow on version tags, e.g. v1.0.0.
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach to its release, e.g. v1.0.2'
+        required: true
 
 permissions: read-all
 
@@ -14,14 +17,86 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      - name: Check tag
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag $TAG is not a version tag like v1.2.3"
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
-      - uses: grafana/plugin-actions/build-plugin@main
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Go environment
+        uses: actions/setup-go@v5
         with:
           go-version: '1.27.4'
-        # Uncomment to enable plugin signing
-        # (For more info on how to generate the access policy token see https://grafana.com/developers/plugin-tools/publish-a-plugin/sign-a-plugin#generate-an-access-policy-token)
-        # Make sure to save the token in your repository secrets
-        #policy_token: $
-        # Usage of GRAFANA_API_KEY is deprecated, prefer `policy_token` option above
-        #grafana_token: $
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Test backend
+        uses: magefile/mage-action@v3
+        with:
+          version: latest
+          args: coverage
+
+      - name: Build backend
+        uses: magefile/mage-action@v3
+        with:
+          version: latest
+          args: buildAll
+
+      - name: Package plugin
+        id: package
+        run: |
+          PLUGIN_ID=$(jq -r .id dist/plugin.json)
+          PLUGIN_VERSION=$(jq -r .info.version dist/plugin.json)
+          if [ "v$PLUGIN_VERSION" != "$TAG" ]; then
+            echo "::error::Plugin version v$PLUGIN_VERSION does not match tag $TAG"
+            exit 1
+          fi
+          ARCHIVE="$PLUGIN_ID-$PLUGIN_VERSION.zip"
+          mv dist "$PLUGIN_ID"
+          zip -r "$ARCHIVE" "$PLUGIN_ID"
+          sha1sum "$ARCHIVE" | cut -f1 -d' ' > "$ARCHIVE.sha1"
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+
+      - name: Check plugin.json
+        run: |
+          docker run --pull=always \
+            -v "$PWD/$ARCHIVE:/archive.zip" \
+            grafana/plugin-validator-cli -analyzer=metadatavalid /archive.zip
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+
+      - name: Attach to GitHub release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha1" --clobber
+          else
+            gh release create "$TAG" --draft --title "$TAG" --generate-notes "$ARCHIVE" "$ARCHIVE.sha1"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
